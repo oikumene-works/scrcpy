@@ -22,6 +22,7 @@ import java.util.List;
 public final class AudioPlaybackCapture implements AudioCapture {
 
     private final boolean keepPlayingOnDevice;
+    private final boolean accessibilityOnly;
 
     private Class<?> audioPolicyClass; // android.media.audiopolicy.AudioPolicy.class
     private Object audioPolicy; // instance of hidden class android.media.audiopolicy.AudioPolicy
@@ -29,8 +30,9 @@ public final class AudioPlaybackCapture implements AudioCapture {
     private AudioRecord recorder;
     private AudioRecordReader reader;
 
-    public AudioPlaybackCapture(boolean keepPlayingOnDevice) {
+    public AudioPlaybackCapture(boolean keepPlayingOnDevice, boolean accessibilityOnly) {
         this.keepPlayingOnDevice = keepPlayingOnDevice;
+        this.accessibilityOnly = accessibilityOnly;
     }
 
     @TargetApi(AndroidVersions.API_26_ANDROID_8_0)
@@ -50,20 +52,22 @@ public final class AudioPlaybackCapture implements AudioCapture {
             setTargetMixRoleMethod.invoke(audioMixingRuleBuilder, mixRolePlayersConstant);
 
             List<Integer> usages = new ArrayList<>();
-            usages.add(AudioAttributes.USAGE_ALARM);
             usages.add(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY);
-            usages.add(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE);
-            usages.add(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION);
-            usages.add(AudioAttributes.USAGE_ASSISTANT);
-            usages.add(AudioAttributes.USAGE_GAME);
-            usages.add(AudioAttributes.USAGE_MEDIA);
-            usages.add(AudioAttributes.USAGE_NOTIFICATION);
-            usages.add(AudioAttributes.USAGE_NOTIFICATION_EVENT);
-            usages.add(AudioAttributes.USAGE_NOTIFICATION_RINGTONE);
-            usages.add(AudioAttributes.USAGE_UNKNOWN);
-            usages.add(AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING);
+            if (!accessibilityOnly) {
+                usages.add(AudioAttributes.USAGE_ALARM);
+                usages.add(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE);
+                usages.add(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION);
+                usages.add(AudioAttributes.USAGE_ASSISTANT);
+                usages.add(AudioAttributes.USAGE_GAME);
+                usages.add(AudioAttributes.USAGE_MEDIA);
+                usages.add(AudioAttributes.USAGE_NOTIFICATION);
+                usages.add(AudioAttributes.USAGE_NOTIFICATION_EVENT);
+                usages.add(AudioAttributes.USAGE_NOTIFICATION_RINGTONE);
+                usages.add(AudioAttributes.USAGE_UNKNOWN);
+                usages.add(AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING);
+            }
 
-            if (Build.VERSION.SDK_INT >= AndroidVersions.API_34_ANDROID_14) {
+            if (!accessibilityOnly && Build.VERSION.SDK_INT >= AndroidVersions.API_34_ANDROID_14) {
                 // Capturing USAGE_VOICE_COMMUNICATION requires the CAPTURE_VOICE_COMMUNICATION_OUTPUT permission, which is granted to the shell only
                 // since Android 14
                 usages.add(AudioAttributes.USAGE_VOICE_COMMUNICATION);

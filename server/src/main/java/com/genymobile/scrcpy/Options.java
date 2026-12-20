@@ -33,6 +33,7 @@ public class Options {
     private VideoSource videoSource = VideoSource.DISPLAY;
     private AudioSource audioSource = AudioSource.OUTPUT;
     private boolean audioDup;
+    private boolean accessibilityAudioOnly;
     private int videoBitRate = 8000000;
     private int audioBitRate = 128000;
     private float maxFps;
@@ -131,6 +132,10 @@ public class Options {
 
     public boolean getAudioDup() {
         return audioDup;
+    }
+
+    public boolean getAccessibilityAudioOnly() {
+        return accessibilityAudioOnly;
     }
 
     public int getVideoBitRate() {
@@ -399,6 +404,12 @@ public class Options {
                 case "audio_dup":
                     options.audioDup = Boolean.parseBoolean(value);
                     break;
+                case "audio_usage":
+                    if (!"accessibility".equals(value)) {
+                        throw new IllegalArgumentException("Unsupported audio usage: " + value);
+                    }
+                    options.accessibilityAudioOnly = true;
+                    break;
                 case "max_size":
                     options.maxSize = Integer.parseInt(value);
                     break;
@@ -596,6 +607,10 @@ public class Options {
         if (options.newDisplay != null) {
             assert options.displayId == 0 : "Must not set both displayId and newDisplay";
             options.displayId = Device.DISPLAY_ID_NONE;
+        }
+
+        if (options.accessibilityAudioOnly && options.audioSource != AudioSource.PLAYBACK) {
+            throw new IllegalArgumentException("audio_usage requires audio_source=playback");
         }
 
         return options;
